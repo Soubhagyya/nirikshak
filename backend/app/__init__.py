@@ -1,0 +1,1 @@
+"""NIRIKSHAK Backend Application Package."""

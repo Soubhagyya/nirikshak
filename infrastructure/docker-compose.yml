@@ -1,0 +1,58 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: nirikshak-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nirikshak
+      POSTGRES_USER: nirikshak
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nirikshak_dev_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nirikshak -d nirikshak"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ..
+      dockerfile: infrastructure/Dockerfile.backend
+    container_name: nirikshak-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      DEMO_MODE: ${DEMO_MODE:-true}
+      DATABASE_URL: postgresql+psycopg2://nirikshak:${POSTGRES_PASSWORD:-nirikshak_dev_password}@postgres:5432/nirikshak
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-in-production-64-byte-secret}
+      SIGNING_KEY_ID: ${SIGNING_KEY_ID:-ncb-demo-ed25519-2026-01}
+      CORS_ORIGINS: http://localhost:3000,http://localhost:5173
+    ports:
+      - "8000:8000"
+    volumes:
+      - backend_storage:/app/storage
+      - backend_keys:/app/keys
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: infrastructure/Dockerfile.frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:8000/api
+    container_name: nirikshak-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  postgres_data:
+  backend_storage:
+  backend_keys:

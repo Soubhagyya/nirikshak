@@ -1,0 +1,16 @@
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+frontend/dist/
+.env
+keys/
+*.pem
+*.db
+backend/storage/images/*
+backend/storage/exports/*
+.DS_Store
+Thumbs.db
+.vscode/
+.tmp/
